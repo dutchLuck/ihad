@@ -1,5 +1,12 @@
 #! /bin/sh
 #
+# A bare -v must leave the next option and its argument for getopt().
+expected=$(../ihad -v0 -w 2 test09.dat) || exit 1
+actual=$(../ihad -v -w 2 test09.dat) || exit 1
+if [ "$actual" != "$expected" ]; then
+  echo "FAIL: -v -w 2 differs from -v0 -w 2" >&2
+  exit 1
+fi
 #
 # Test known data
 #
