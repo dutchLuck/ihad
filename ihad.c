@@ -240,7 +240,7 @@
 /* Command line Optional Switches: */
 /*  alignment, Ascii, beginOffset, ByteCount, charAlternate, Cryptogram, decimal, Debug, */
 /*  fieldSepWidth, help, Hex, Index, outFile, columnSeparator, space, verbosity, width */
-const char  optionStr[] = "aAb:B:c:CdDf:hHIL:o:sS:v::w:";
+const char  optionStr[] = "aAb:B:c:CdDf:hHIL:o:sS:v:w:";
 
 /* Global Flags & default data */
 int  aFlg = FALSE;		/* Alignment of short line option: Control position of Ascii column output */
@@ -494,6 +494,12 @@ int  processCommandLineOptions( int  argc, char *  argv[] )  {
   opterr = 0;	/* Suppress error messages from getopt() to stderr */
 /* Process switch options from the command line */
   while(( result = getopt( argc, argv, optionStr )) != -1 )  {
+  /* A trailing -v is valid. Some versions of getopt() advance past argc. */
+    if(( result == '?' ) && ( optopt == 'v' ))  {
+      result = 'v';
+      optarg = NULL;
+      optind = argc;
+    }
     switch( result )  {
       case 'a' :  aFlg = TRUE; break;
       case 'A' :  A_Flg = TRUE; break;
@@ -511,7 +517,17 @@ int  processCommandLineOptions( int  argc, char *  argv[] )  {
       case 'o' :  oFlg = TRUE; oStrng = optarg; break;
       case 's' :  sFlg = TRUE; lowestPrintableAsciiChar = ' '; break;
       case 'S' :  S_Flg = TRUE; S_Strng = optarg; break;
-      case 'v' :  vFlg = TRUE; vStrng = optarg; break;
+      case 'v' :
+        vFlg = TRUE;
+        vStrng = optarg;
+      /* Not all getopt() implementations support v::. Only consume a
+         separate argument if it is a decimal level, e.g. -v 0. */
+        if( optarg && ( optarg == argv[ optind - 1 ] ) &&
+            ( ! *optarg || optarg[ strspn( optarg, "0123456789" ) ] ))  {
+          --optind;
+          vStrng = NULL;
+        }
+        break;
       case 'w' :  wFlg = TRUE; wStrng = optarg; break;
       default :
         printf( "Warning: command line option -%c is unrecognised or incomplete and has been ignored\n", optopt );
@@ -526,11 +542,11 @@ int  processCommandLineOptions( int  argc, char *  argv[] )  {
 /* Postprocess -v (verbosityLevel) switch option */
   printOptionStatusIfRequired( vFlg, "-v" );
 /* Don't turn off vFlg even if level value is nonsense */
-  if( vFlg )  verbosityLevel = convertOptionStringToInteger( MIN_VERBOSITY_LEVEL, vStrng, "-v", &ignored );
+  if( vStrng )  verbosityLevel = convertOptionStringToInteger( MIN_VERBOSITY_LEVEL, vStrng, "-v", &ignored );
   else  {
     verbosityLevel = MIN_VERBOSITY_LEVEL;
 #ifdef DEBUG
-    if( D_Flg )  printf( "Debug: Option -v was not found in the command line options\n" );
+    if( D_Flg && ! vFlg )  printf( "Debug: Option -v was not found in the command line options\n" );
 #endif
   }
 /* Ensure the verbosity level is in the expected range */
